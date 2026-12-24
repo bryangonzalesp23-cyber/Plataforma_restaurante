@@ -4,30 +4,39 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import { Server } from 'socket.io';
 import { pool, verificarConexionDB } from './src/config/db.js';
+import mesasRoutes from './src/config/routes/mesas.routes.js';
+import menuRoutes from './src/config/routes/menu.routes.js';
+import pedidosRoutes from './src/config/routes/pedidos.routes.js';
 
-dotenv.config()
+dotenv.config();
 
 const app = express();
-const server = http.createServer(app)
+const server = http.createServer(app);
 const io = new Server(server, {
-    cors: {
-        origin: '*',
-        methods: ['GET', 'POST', 'PATCH']
-    }
+  cors: {
+    origin: '*',
+    methods: ['GET', 'POST', 'PATCH'],
+  },
 });
 
-app.use(cors());
+app.use(cors({ methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'] }));
 app.use(express.json());
 
+// Expone Socket.io a las rutas mediante req.app.get('io')
 app.set('io', io);
 
+// Rutas del Sistema 06
+app.use('/api/mesas', mesasRoutes);
+app.use('/api/menu', menuRoutes);
+app.use('/api/pedidos', pedidosRoutes);
+
 app.get('/api/health', async (req, res) => {
-    try{
-        const result = await pool.query('SELECT COUNT(*)::int AS mesas FROM mesas');
-        res.json({ ok: true, mesasRegistradas: result.rows[0].mesas});
-    }catch (error){
-        res.status(500).json({ ok: false, error: error.message});
-    }
+  try {
+    const result = await pool.query('SELECT COUNT(*)::int AS mesas FROM mesas');
+    res.json({ ok: true, mesasRegistradas: result.rows[0].mesas });
+  } catch (error) {
+    res.status(500).json({ ok: false, error: error.message });
+  }
 });
 
 io.on('connection', (socket) => {
